@@ -1,0 +1,40 @@
+{
+  "name": "best_proactive_questioner",
+  "created_utc": "2026-06-02",
+  "symlink": "checkpoints/best_proactive_questioner",
+  "checkpoint": "checkpoints/pig_qwen7b_contrastive_v4_v3state_rollout_update/iter_008",
+  "base_model": "models/Qwen2.5-7B-Instruct",
+  "policy_state_mode": "covered-evidence-v4b",
+  "reward_mode": "shaped",
+  "reward_evidence_scope": "all",
+  "profile_granularity": "field",
+  "output_evidence_mode": "askable",
+  "decision": "Current best proactive-questioning checkpoint plus inference prompt-state; use as rollback and handoff model. Later PPO-style updates and the automatic-from-base branch were rejected.",
+  "reference_metrics": {
+    "dev_3_seed_average": {
+      "mean_binary_reward_per_turn": 0.9373,
+      "mean_reward_sum": 4.62,
+      "mean_coverage": 0.5684,
+      "mean_output_coverage": 0.79,
+      "no_evidence_turns": 0.67,
+      "repeat_only_turns": 15.0,
+      "late_repeat_only_turns": 11.0,
+      "late_no_evidence_turns": 0.0
+    },
+    "test_3_seed_average": {
+      "mean_binary_reward_per_turn": 0.9547,
+      "mean_reward_sum": 4.722,
+      "mean_coverage": 0.5862,
+      "mean_output_coverage": 0.8083,
+      "no_evidence_turns": 1.0,
+      "repeat_only_turns": 10.33,
+      "late_repeat_only_turns": 6.67,
+      "late_no_evidence_turns": 0.67
+    }
+  },
+  "limitations": [
+    "Metrics above evaluate clarification-question quality on the local education split, not final-answer quality.",
+    "Generalization on the official DOLOMITES examples and LLM-judge final-answer scoring are prepared as a smoke test but not yet run in this handoff state.",
+    "Current precomputed PPO-style update is not stable across further iterations; do not resume training from rejected iter_009/update branches."
+  ]
+}

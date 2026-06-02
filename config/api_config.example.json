@@ -1,0 +1,10 @@
+{
+  "provider": "deepseek_or_qwen",
+  "base_url": "",
+  "api_key": "",
+  "model": "",
+  "timeout_seconds": 60,
+  "temperature": 0.9,
+  "max_tokens": 4096,
+  "notes": "Fill this file later with your DeepSeek V4 or Qwen-compatible chat completions endpoint. Do not commit real API keys."
+}

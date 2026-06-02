@@ -1,0 +1,60 @@
+# OS/editor noise
+.DS_Store
+
+# Python/runtime caches
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Local logs and transient outputs
+logs/
+*.log
+
+# Secrets/local API configuration
+config/api_config.json
+
+# Local model weights and generated checkpoints
+models/
+checkpoints/*
+!checkpoints/best_proactive_questioner
+!checkpoints/best_proactive_questioner_manifest.json
+
+# Large papers/downloads kept locally, not in git
+2507.21389v1.pdf
+
+# Data: keep curated task/split files, ignore generated experiment artifacts
+/data/*
+!/data/tasks.jsonl
+!/data/tasks.stratified.jsonl
+!/data/ppo_train.jsonl
+!/data/ppo_dev.jsonl
+!/data/ppo_test.jsonl
+!/data/ppo_train.stratified.jsonl
+!/data/ppo_dev.stratified.jsonl
+!/data/ppo_test.stratified.jsonl
+!/data/ppo_train.stratified.askable.jsonl
+!/data/ppo_dev.stratified.askable.jsonl
+!/data/ppo_test.stratified.askable.jsonl
+!/data/ppo_train_subslot.jsonl
+!/data/ppo_dev_subslot.jsonl
+!/data/ppo_test_subslot.jsonl
+!/data/rl_environments.jsonl
+
+# Generated data directories and external downloads
+/data/analysis/
+/data/auto_*/
+/data/behavior_seed/
+/data/external/
+/data/final_answer_smoke/
+/data/mock_*/
+/data/rollouts*/
+/data/eval_rollouts*/
+/data/test_rollouts*/
+/data/train_rollouts*/
+/data/verl*/
+
+# Generated LLM smoke/backup data
+/data/tasks.llm_*.jsonl
+/data/tasks.local_backup.jsonl
