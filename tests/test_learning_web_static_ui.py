@@ -113,6 +113,16 @@ class LearningWebStaticUiTest(unittest.TestCase):
         self.assertIn("profileCount", js)
         self.assertIn("missingCount", js)
 
+    def test_dynamic_profile_workspace_styles_exist(self):
+        css = CSS.read_text(encoding="utf-8")
+
+        self.assertIn(".timeline-panel", css)
+        self.assertIn(".timeline-node", css)
+        self.assertIn(".roadmap-node", css)
+        self.assertIn(".info-item.do_not_ask", css)
+        self.assertIn("@media (max-width: 900px)", css)
+        self.assertIn("@media (prefers-reduced-motion: reduce)", css)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -9,6 +9,10 @@
   --accent-dark: #145942;
   --user: #e8f2ff;
   --assistant: #eef7f1;
+  --surface-soft: #f8fafc;
+  --warning: #b7791f;
+  --inferred: #2f5f9f;
+  --quiet-purple: #6b4bb5;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
@@ -30,7 +34,7 @@ body {
 }
 
 .chat-panel {
-  width: min(960px, 100%);
+  width: min(1440px, 100%);
   min-height: calc(100vh - 48px);
   display: grid;
   grid-template-rows: auto 1fr auto;
@@ -64,6 +68,32 @@ h1 {
   color: var(--muted);
 }
 
+.topbar-actions {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.app-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.app-status span {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-soft);
+}
+
+.app-status strong {
+  color: var(--text);
+}
+
 button {
   border: 0;
   border-radius: 6px;
@@ -91,7 +121,7 @@ button:disabled {
 .workspace {
   min-height: 0;
   display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
+  grid-template-columns: 280px minmax(420px, 1fr) 320px;
   gap: 16px;
 }
 
@@ -124,6 +154,7 @@ button:disabled {
   border-radius: 6px;
 }
 
+.info-item.confirmed,
 .info-item.collected {
   border-color: #9bd0b8;
   background: #f1faf5;
@@ -139,6 +170,11 @@ button:disabled {
   background: #f3f7fd;
 }
 
+.info-item.do_not_ask {
+  border-color: #d4b5ff;
+  background: #f8f3ff;
+}
+
 .info-label {
   font-size: 13px;
   font-weight: 700;
@@ -149,6 +185,71 @@ button:disabled {
   color: var(--muted);
   font-size: 13px;
   line-height: 1.45;
+}
+
+
+.timeline-panel {
+  min-height: 0;
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: auto;
+}
+
+.timeline-panel h2 {
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+
+.timeline {
+  display: grid;
+  gap: 10px;
+}
+
+.timeline-empty {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.timeline-node {
+  border-left: 3px solid var(--accent);
+  padding: 10px 10px 10px 12px;
+  background: var(--surface-soft);
+  border-radius: 6px;
+}
+
+.timeline-node summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.timeline-body {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.timeline-body p {
+  margin-bottom: 8px;
+}
+
+.timeline-body dl {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 4px 8px;
+  margin: 0;
+}
+
+.timeline-body dt {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.timeline-body dd {
+  margin: 0;
 }
 
 .conversation {
@@ -309,4 +410,73 @@ textarea {
 
 .final-content li {
   margin: 5px 0;
+}
+
+
+.roadmap-panel {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.roadmap-panel h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.roadmap {
+  display: grid;
+  gap: 12px;
+}
+
+.roadmap-node {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fbfcfe;
+}
+
+.roadmap-stage,
+.roadmap-duration {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.roadmap-node h4 {
+  margin: 4px 0 8px;
+}
+
+.roadmap-node h5 {
+  margin: 10px 0 4px;
+  font-size: 13px;
+}
+
+.roadmap-node ul {
+  margin: 4px 0 8px;
+  padding-left: 20px;
+}
+
+
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .timeline-panel {
+    max-height: 360px;
+  }
+
+  .topbar-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
 }
