@@ -15,11 +15,11 @@ class LearningWebInfoSummaryTest(unittest.TestCase):
         summary = summarize_collected_info(state)
         by_key = {item["key"]: item for item in summary}
 
-        self.assertEqual(by_key["learning_goal"]["status"], "collected")
+        self.assertEqual(by_key["learning_goal"]["status"], "confirmed")
         self.assertIn("数据分析", by_key["learning_goal"]["value"])
-        self.assertEqual(by_key["prior_knowledge"]["status"], "collected")
+        self.assertEqual(by_key["prior_knowledge"]["status"], "confirmed")
         self.assertIn("Python 零基础", by_key["prior_knowledge"]["value"])
-        self.assertEqual(by_key["time_budget"]["status"], "collected")
+        self.assertEqual(by_key["time_budget"]["status"], "confirmed")
         self.assertIn("每周大概 5 小时", by_key["time_budget"]["value"])
 
     def test_cv_goal_does_not_count_as_prior_c_language_knowledge(self):
@@ -28,8 +28,8 @@ class LearningWebInfoSummaryTest(unittest.TestCase):
         summary = summarize_collected_info(state)
         by_key = {item["key"]: item for item in summary}
 
-        self.assertEqual(by_key["learning_goal"]["status"], "collected")
-        self.assertEqual(by_key["prior_knowledge"]["status"], "unknown")
+        self.assertEqual(by_key["learning_goal"]["status"], "confirmed")
+        self.assertEqual(by_key["prior_knowledge"]["status"], "missing")
 
     def test_summary_marks_readiness_missing_categories(self):
         state = DialogueState(user_input="我想学 Python。")
@@ -57,17 +57,17 @@ class LearningWebInfoSummaryTest(unittest.TestCase):
         by_key = {item["key"]: item for item in summary}
 
         self.assertEqual([item["label"] for item in summary], ["目的地", "时间", "预算", "同行人"])
-        self.assertEqual(by_key["destination"]["status"], "collected")
+        self.assertEqual(by_key["destination"]["status"], "confirmed")
         self.assertIn("日本", by_key["destination"]["value"])
-        self.assertEqual(by_key["duration"]["status"], "collected")
-        self.assertEqual(by_key["budget"]["status"], "collected")
+        self.assertEqual(by_key["duration"]["status"], "confirmed")
+        self.assertEqual(by_key["budget"]["status"], "confirmed")
         self.assertEqual(by_key["adaptive_missing_同行人"]["status"], "missing")
 
     def test_summary_prefers_planner_slot_states_when_available(self):
         state = DialogueState(user_input="我想学 CV")
         state.slot_states = {
-            "已有基础": {"status": "collected", "value": "新手", "reason": "用户明确说明"},
-            "可投入时间": {"status": "collected", "value": "每天一小时"},
+            "已有基础": {"status": "confirmed", "value": "新手", "reason": "用户明确说明"},
+            "可投入时间": {"status": "confirmed", "value": "每天一小时"},
             "学习阶段": {"status": "inferred", "value": "入门探索"},
         }
         state.readiness = {"ready": False, "reason": "还缺设备", "missing": ["设备环境"]}
@@ -76,10 +76,19 @@ class LearningWebInfoSummaryTest(unittest.TestCase):
         by_label = {item["label"]: item for item in summary}
 
         self.assertEqual([item["label"] for item in summary], ["已有基础", "可投入时间", "学习阶段", "设备环境"])
-        self.assertEqual(by_label["已有基础"]["status"], "collected")
+        self.assertEqual(by_label["已有基础"]["status"], "confirmed")
         self.assertEqual(by_label["已有基础"]["value"], "新手")
         self.assertEqual(by_label["学习阶段"]["status"], "inferred")
         self.assertEqual(by_label["设备环境"]["status"], "missing")
+
+    def test_summary_adds_do_not_ask_items(self):
+        state = DialogueState(user_input="我想学 CV")
+        state.do_not_ask = ["不要再问专业技术方向"]
+
+        summary = summarize_collected_info(state)
+
+        self.assertTrue(any(item["status"] == "do_not_ask" for item in summary))
+        self.assertTrue(any("专业技术方向" in item["value"] for item in summary))
 
 
 if __name__ == "__main__":

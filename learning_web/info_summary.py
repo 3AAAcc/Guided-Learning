@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Iterable
 
 from learning_web.dialogue_state import DialogueState
+from learning_web.explainers import normalize_profile_status
 
 
 @dataclass(frozen=True)
@@ -123,9 +124,7 @@ def _summarize_planner_slot_states(state: DialogueState) -> list[dict[str, str]]
         label = str(slot).strip()
         if not label:
             continue
-        status = str(info.get("status", "collected")).strip() or "collected"
-        if status not in {"collected", "inferred", "missing", "unknown"}:
-            status = "collected"
+        status = normalize_profile_status(str(info.get("status", "collected")).strip() or "collected")
         value = str(info.get("value", "")).strip()
         if not value and status == "inferred":
             value = str(info.get("reason", "")).strip()
@@ -158,12 +157,23 @@ def _summarize_adaptive_info(state: DialogueState) -> list[dict[str, str]]:
             status = "missing"
         else:
             status = "unknown"
-        summary.append({"key": key, "label": label, "status": status, "value": value})
+        summary.append({"key": key, "label": label, "status": normalize_profile_status(status), "value": value})
     for label in missing:
         if label not in seen_labels:
             summary.append({"key": f"adaptive_missing_{label}", "label": label, "status": "missing", "value": ""})
     return summary
 
+
+def _with_do_not_ask(state: DialogueState, summary: list[dict[str, str]]) -> list[dict[str, str]]:
+    items = [str(item).strip() for item in getattr(state, "do_not_ask", []) if str(item).strip()]
+    for index, value in enumerate(items, start=1):
+        summary.append({
+            "key": f"do_not_ask_{index}",
+            "label": "不再追问",
+            "status": "do_not_ask",
+            "value": value,
+        })
+    return summary
 
 def summarize_collected_info(state: DialogueState) -> list[dict[str, str]]:
     if getattr(state, "mode", "education_plan") == "blocked":
@@ -177,9 +187,9 @@ def summarize_collected_info(state: DialogueState) -> list[dict[str, str]]:
         ]
     planner_summary = _summarize_planner_slot_states(state)
     if planner_summary:
-        return planner_summary
+        return _with_do_not_ask(state, planner_summary)
     if getattr(state, "mode", "education_plan") == "general_adaptive" and state.info_schema:
-        return _summarize_adaptive_info(state)
+        return _with_do_not_ask(state, _summarize_adaptive_info(state))
     text = _dialogue_text(state)
     missing = _missing_labels(state)
     summary: list[dict[str, str]] = []
@@ -191,5 +201,5 @@ def summarize_collected_info(state: DialogueState) -> list[dict[str, str]]:
             status = "missing"
         else:
             status = "unknown"
-        summary.append({"key": category.key, "label": category.label, "status": status, "value": value})
-    return summary
+        summary.append({"key": category.key, "label": category.label, "status": normalize_profile_status(status), "value": value})
+    return _with_do_not_ask(state, summary)
