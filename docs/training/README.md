@@ -64,9 +64,31 @@ no_evidence:     1.00   vs 5.00    明显变少
 
 Decision: `covered-evidence-v4b` passed both dev and test prompt-only gates and is now the adopted prompt/state mode. The checkpoint remains `iter_008`; only the inference state prompt changes. The 400-record v4b train rollout quality check passed, but two conservative updates from those rows were rejected on dev: the full centered update lowered binary reward and increased repeat-only / late-repeat-only, while the clean-only centered update tied nearly all gate metrics but introduced one late no-evidence turn. Do not run test for either `iter_009`, and do not continue GPU training from them.
 
-## Open Work: Final-Answer Chain
+## Final Model Effect Judgment
 
-The main PPO/RFT prototype still primarily evaluates the proactive question-asking phase. Final-answer generation and both deterministic/LLM-checklist evaluation plumbing now exist, but the paper-style final-answer benchmark still needs GPU execution and calibration. A paper-style test should measure whether information gathering improves the final learning plan, exam strategy, project roadmap, or remediation plan.
+The current best model has now been evaluated with the final-answer chain on two dev50 sets. The benchmark freezes `checkpoints/best_proactive_questioner`, compares final answers with and without clarification dialogue, uses local Qwen2.5-72B-Instruct as the fixed writer, and uses local Qwen2.5-72B-Instruct as the checklist judge. This score measures whether collected information improves the final generated content, not just whether the question stage hit evidence slots.
+
+Local Chinese education dev50, candidate is `with_best_v4b_clarification`, baseline is `no_clarification`:
+
+```text
+final mean_coverage:      0.6415 vs 0.4501  上升
+final mean_covered_count: 3.7000 vs 2.5400  上升
+record direction:         21 improved / 10 regressed / 19 unchanged
+```
+
+DOLOMITES dev50, candidate is `with_best_v4b_clarification`, baseline is `no_clarification`:
+
+```text
+final mean_coverage:      0.6959 vs 0.7146  下降
+final mean_covered_count: 2.0600 vs 2.1800  下降
+record direction:         7 improved / 11 regressed / 32 unchanged
+```
+
+Decision: accept the local education final-answer result as the current staged final model effect; reject any claim that the model has passed official DOLOMITES final-answer generalization. Saved details are in `docs/training/final_dev50_benchmark_results.md` and `data/final_benchmark/staged_final_dev50_benchmark_summary.json`.
+
+## Final-Answer Chain
+
+The PPO/RFT prototype still keeps question-stage metrics, but final-answer generation and both deterministic/LLM-checklist evaluation plumbing now exist. A paper-style test measures whether information gathering improves the final learning plan, exam strategy, project roadmap, remediation plan, or general DOLOMITES task answer.
 
 Planned final-answer chain:
 
@@ -84,10 +106,10 @@ Implemented / prepared work:
 1. `scripts/generate_final_answers.py` generates final answers from visible context plus optional clarification rollout history.
 2. `scripts/evaluate_outputs.py` provides deterministic checklist smoke scoring.
 3. `scripts/evaluate_outputs_llm_judge.py` adds a fixed local Qwen checklist judge for paper-style final-answer scoring.
-4. `scripts/convert_dolomites_dataset.py` converts the official DOLOMITES tasks/examples into local rollout environments for a small generalization smoke.
-5. `scripts/run_current_gpu_job.sh` now prepares an evaluation-only DOLOMITES dev20 run comparing no-clarification versus best-v4b clarification final answers.
+4. `scripts/convert_dolomites_dataset.py` converts the official DOLOMITES tasks/examples into local rollout environments for generalization evaluation.
+5. The completed dev50 benchmark compares no-clarification versus best-v4b clarification final answers on both local education and DOLOMITES splits.
 
-Current status: the code path is implemented and CPU smoke tests pass. The next GPU action is the DOLOMITES dev20 generalization/final-answer judge smoke in `docs/gpu_commands_current.md`. Keep this evaluation separate from PPO/RFT updates; it does not modify the saved best checkpoint.
+Current status: the final-answer dev50 benchmark has completed. The local education dev50 result is positive, while DOLOMITES dev50 does not show a clarification gain. No GPU action is currently required; keep this evaluation separate from PPO/RFT updates because it does not modify the saved best checkpoint.
 
 ## GPU Result Review Protocol
 

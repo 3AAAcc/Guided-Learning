@@ -2,4 +2,4 @@
 
 No GPU action is currently required.
 
-The corrected DOLOMITES dev20 general-prompt final-answer rerun completed. With clarification scored lower than no clarification, so no further GPU run is prepared until CPU-side analysis/design is done.
+The staged final dev50 benchmark completed successfully. Local education dev50 improved with clarification; DOLOMITES dev50 did not. Results are saved in `docs/training/final_dev50_benchmark_results.md` and `data/final_benchmark/staged_final_dev50_benchmark_summary.json`.

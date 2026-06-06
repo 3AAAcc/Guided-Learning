@@ -8,6 +8,15 @@ __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
 
+# Local virtual environments and wheelhouses
+.venv/
+venv/
+env/
+learning_web/.qwen36*_venv/
+learning_web/wheels-qwen36/
+learning_web/wheels/
+learning_web/.qwen36_text_torch26_venv
+
 # Local logs and transient outputs
 logs/
 *.log

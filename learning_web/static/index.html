@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>个性化学习助手</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="chat-panel" aria-label="个性化学习对话">
+        <header class="topbar">
+          <div>
+            <h1>个性化学习助手</h1>
+            <p id="statusText">输入你的学习需求，助手会先问几个澄清问题。</p>
+          </div>
+          <button id="resetButton" type="button">重新开始</button>
+        </header>
+
+        <section class="workspace">
+          <aside class="info-panel" aria-label="已收集信息">
+            <h2>已收集信息</h2>
+            <div id="infoSummary" class="info-summary"></div>
+          </aside>
+
+          <div class="conversation">
+            <div id="messages" class="messages" aria-live="polite"></div>
+
+            <section id="finalPanel" class="final-panel hidden" aria-label="最终学习方案">
+              <div class="final-header">
+                <h2 id="finalTitle">学习方案</h2>
+                <div class="final-actions">
+                  <button id="copyFinalButton" type="button">复制</button>
+                  <button id="downloadFinalButton" type="button">下载</button>
+                </div>
+              </div>
+              <div id="finalAnswer" class="final-content"></div>
+            </section>
+          </div>
+        </section>
+
+        <form id="chatForm" class="composer">
+          <textarea id="messageInput" rows="3" placeholder="例如：我想学 Python，帮我规划一下"></textarea>
+          <div class="actions">
+            <button id="sendButton" type="submit">发送</button>
+            <button id="finalizeButton" type="button">生成方案</button>
+          </div>
+        </form>
+      </section>
+    </main>
+    <script src="/static/app.js"></script>
+  </body>
+</html>

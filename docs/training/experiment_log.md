@@ -5,14 +5,15 @@
 ## 当前主候选
 
 ```text
-checkpoint: checkpoints/pig_qwen7b_contrastive_v4_v3state_rollout_update/iter_008
-policy_state_mode: covered-evidence-v3
+checkpoint: checkpoints/best_proactive_questioner
+actual checkpoint: checkpoints/pig_qwen7b_contrastive_v4_v3state_rollout_update/iter_008
+policy_state_mode: covered-evidence-v4b
 reward_evidence_scope: all
 profile_granularity: field
 output_evidence_mode: askable
 ```
 
-当前采用 `iter_008`，拒绝 `iter_009`。不要继续 GPU 训练；下一步先做 CPU 侧训练 row 过滤/重加权分析，重点处理 mixed positive rows 对 `学习偏好`、`学习目标` 等 broad profile 重复槽位的强化。
+当前采用 `iter_008 + covered-evidence-v4b` 作为阶段性最终模型配置，拒绝 `iter_009` 和后续自动 serial training 分支。最终效果评判已按 final-answer dev50 benchmark 记录：本地中文教育 dev50 with-clarification 明显优于 no-clarification，DOLOMITES dev50 未显示泛化提升。当前没有 GPU 训练任务。
 
 ## 1. binary reward 小规模训练
 
@@ -3265,4 +3266,70 @@ Decision: reject the claim that the current best-v4b clarification policy improv
 Interpretation: the current checkpoint remains a strong education-domain proactive-questioning result, but it has not demonstrated zero-shot final-answer generalization to the original DOLOMITES task distribution. The likely causes are domain/schema mismatch and weak official-DOLOMITES rollout quality: many turns are no-evidence or repeated under the converted evidence schema, and the policy prompt is still tuned for Chinese education assistance.
 
 Current GPU state: no GPU action is currently required. Further work should be CPU-side analysis/design before another GPU run, especially whether official DOLOMITES should use an English/general prompt-state policy, a better converted evidence schema, or a separate preference/reranking setup.
+
+### 31. Staged final dev50 benchmark: local positive, DOLOMITES not improved
+
+Ran the frozen current best checkpoint through the final-answer benchmark chain on two dev50 sets:
+
+```text
+checkpoint: checkpoints/best_proactive_questioner
+policy_state_mode: covered-evidence-v4b
+writer: local Qwen2.5-72B-Instruct
+judge: local Qwen2.5-72B-Instruct checklist judge
+local prompt_mode: education
+DOLOMITES prompt_mode: general
+```
+
+Local Chinese education dev50, candidate is `with_best_v4b_clarification`, baseline is `no_clarification`:
+
+```text
+final mean_coverage:      0.6415 vs 0.4501  上升
+final mean_covered_count: 3.7000 vs 2.5400  上升
+record direction:         21 improved / 10 regressed / 19 unchanged
+```
+
+Local rollout summary:
+
+```text
+binary_per_turn=0.9240
+reward_sum=4.5320
+coverage=0.5689
+profile_cov=0.4404
+output_cov=0.7650
+no_evidence=2
+repeat_only=17
+late_repeat=15
+late_no_evidence=2
+```
+
+DOLOMITES dev50, candidate is `with_best_v4b_clarification`, baseline is `no_clarification`:
+
+```text
+final mean_coverage:      0.6959 vs 0.7146  下降
+final mean_covered_count: 2.0600 vs 2.1800  下降
+record direction:         7 improved / 11 regressed / 32 unchanged
+```
+
+DOLOMITES rollout summary:
+
+```text
+binary_per_turn=0.4000
+reward_sum=0.8060
+coverage=0.5212
+profile_cov=0.0000
+output_cov=0.5834
+no_evidence=99
+repeat_only=51
+late_repeat=33
+late_no_evidence=45
+```
+
+Decision: accept the local education final-answer result as the current staged final effect: clarification improves final checklist coverage on the project dev set. Reject any claim that the same model has passed the official DOLOMITES final-answer generalization benchmark: on DOLOMITES dev50, clarification slightly lowers final checklist coverage.
+
+Saved result files:
+
+```text
+data/final_benchmark/staged_final_dev50_benchmark_summary.json
+docs/training/final_dev50_benchmark_results.md
+```
 

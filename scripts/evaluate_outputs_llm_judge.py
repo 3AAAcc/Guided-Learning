@@ -113,13 +113,13 @@ class QwenChecklistJudge:
         return prompt
 
     def _parse_json(self, text: str) -> dict[str, Any]:
+        decoder = json.JSONDecoder()
         match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, flags=re.DOTALL)
         if match:
-            return json.loads(match.group(1))
+            return decoder.raw_decode(match.group(1).strip())[0]
         start = text.find("{")
-        end = text.rfind("}")
-        if start >= 0 and end > start:
-            return json.loads(text[start : end + 1])
+        if start >= 0:
+            return decoder.raw_decode(text[start:].strip())[0]
         raise ValueError("judge did not return JSON")
 
     def judge(self, prompt: str, requirements: list[str], answer: str) -> list[dict[str, Any]]:

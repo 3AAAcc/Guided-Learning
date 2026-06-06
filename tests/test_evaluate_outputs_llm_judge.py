@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.evaluate_outputs_llm_judge import MockChecklistJudge, build_judge_prompt, evaluate_answer_with_judge, evaluate_answers_with_judge
+from scripts.evaluate_outputs_llm_judge import MockChecklistJudge, QwenChecklistJudge, build_judge_prompt, evaluate_answer_with_judge, evaluate_answers_with_judge
 from scripts.pipeline_utils import load_jsonl, write_jsonl
 
 
@@ -41,6 +41,13 @@ class EvaluateOutputsLlmJudgeTest(unittest.TestCase):
 
         self.assertEqual(results[0]["covered_count"], 2)
         self.assertAlmostEqual(summary["mean_coverage"], 1.0)
+
+    def test_qwen_judge_parser_accepts_first_json_object_with_extra_data(self):
+        judge = QwenChecklistJudge(model=None, tokenizer=None)
+
+        parsed = judge._parse_json('{"judgments": [{"index": 1, "covered": true}]}\n{"note": "extra"}')
+
+        self.assertEqual(parsed["judgments"][0]["index"], 1)
 
     def test_cli_writes_judge_outputs(self):
         from scripts.evaluate_outputs_llm_judge import main

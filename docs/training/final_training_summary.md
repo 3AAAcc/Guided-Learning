@@ -54,6 +54,46 @@ test:
 
 直观解释：在当前教育数据和槽位 reward 体系内，模型已经能稳定问出有价值的澄清问题，并且 late-turn 的纯重复和无证据问题明显下降。主要风险是 profile coverage 比 v3 状态低一些，因为 v4b 把更多提问压力转向输出偏好。
 
+### 3.1 最终模型效果评判
+
+阶段性最终效果以 final-answer dev50 benchmark 为准：冻结当前 best 模型，不继续训练；先让 best 模型提问并由本地 oracle 回答，再由固定 Qwen2.5-72B-Instruct writer 生成最终内容，最后用固定 Qwen2.5-72B-Instruct checklist judge 对最终内容打分。这里评估的不是“问中了多少槽位”，而是“收集到的信息是否让最终生成内容覆盖更多 hidden checklist / output requirements”。
+
+本地中文教育 dev50 的结果如下，candidate 是 `with_best_v4b_clarification`，baseline 是 `no_clarification`：
+
+```text
+final mean_coverage:      0.6415 vs 0.4501  上升
+final mean_covered_count: 3.7000 vs 2.5400  上升
+record direction:         21 improved / 10 regressed / 19 unchanged
+```
+
+结论：接受为当前最终模型在本项目中文教育域上的阶段性效果评判。当前 best 模型的澄清对话能显著提高最终学习计划/教育方案对 checklist 的覆盖率。
+
+DOLOMITES dev50 的结果如下，candidate 同样是 `with_best_v4b_clarification`，baseline 是 `no_clarification`：
+
+```text
+final mean_coverage:      0.6959 vs 0.7146  下降
+final mean_covered_count: 2.0600 vs 2.1800  下降
+record direction:         7 improved / 11 regressed / 32 unchanged
+```
+
+结论：拒绝作为 DOLOMITES 泛化通过结果。当前 best 模型没有在官方 DOLOMITES 通用任务分布上证明 final-answer 增益，不能包装成“已通过官方 DOLOMITES benchmark”的模型。
+
+正式记录口径：
+
+```text
+当前 best 模型在本项目中文教育域上，不仅提问阶段 reward 高，而且能提升最终生成学习方案的 checklist 覆盖率。
+但该能力没有零样本泛化到官方 DOLOMITES 通用任务分布；DOLOMITES 上 with clarification 低于 no clarification。
+```
+
+对应产物：
+
+```text
+docs/training/final_dev50_benchmark_results.md
+data/final_benchmark/staged_final_dev50_benchmark_summary.json
+data/final_benchmark/local_dev50.rollouts_best_v4b/iter_008.jsonl
+data/final_benchmark/dolomites_dev50.rollouts_best_v4b/iter_008.jsonl
+```
+
 ## 4. 训练参数
 
 ### 4.1 最佳 checkpoint 本体的训练来源
@@ -200,8 +240,8 @@ docs/dataset/pipeline.md                 # 数据/评估 pipeline
 1. covered-evidence-v4b 的 state prompt 是主要提升来源。
 2. iter_008 是当前最佳 checkpoint。
 3. 后续 PPO-style 更新不稳定，iter_009 和自动 serial branch 都不能接着用。
-4. 只看槽位 reward 可能过于僵化，所以已经准备了最终答案 checklist judge 路线。
-5. 还需要测试在官方 DOLOMITES 数据上的泛化性。
+4. 只看槽位 reward 过于僵化；最终效果应优先参考 final-answer checklist judge。
+5. 本地中文教育 dev50 final-answer 已显示正向效果，DOLOMITES dev50 未显示泛化提升。
 ```
 
 ### 5.6 当前待跑 GPU 任务
@@ -218,33 +258,33 @@ docs/gpu_commands_current.md
 bash scripts/run_current_gpu_job.sh
 ```
 
-这个任务不训练。它只做 DOLOMITES dev20 泛化和最终答案评估：
+当前没有需要继续执行的 GPU 任务。`scripts/run_current_gpu_job.sh` 是 no-op，`docs/gpu_commands_current.md` 应保持：
 
 ```text
-best-v4b checkpoint -> 生成 clarification rollout
-Qwen72B fixed writer -> 生成 no-clarification final answers
-Qwen72B fixed writer -> 生成 with-clarification final answers
-Qwen72B fixed judge -> checklist 打分
+No GPU action is currently required.
 ```
 
-产物包括：
+最近完成的 GPU 评估任务已经产出：
 
 ```text
 logs/gpu_current_run.log
-data/external/dolomites/rollouts_best_v4b_dev20/iter_008.jsonl
-data/external/dolomites/final_answers_dev20.no_clarification.qwen72b.jsonl
-data/external/dolomites/final_answers_dev20.with_best_v4b_clarification.qwen72b.jsonl
-data/external/dolomites/final_answers_dev20.no_clarification.qwen72b_judge.summary.json
-data/external/dolomites/final_answers_dev20.with_best_v4b_clarification.qwen72b_judge.summary.json
+docs/training/final_dev50_benchmark_results.md
+data/final_benchmark/staged_final_dev50_benchmark_summary.json
+data/final_benchmark/local_dev50.rollouts_best_v4b/iter_008.jsonl
+data/final_benchmark/dolomites_dev50.rollouts_best_v4b/iter_008.jsonl
+data/final_benchmark/local_dev50.no_clarification.education_qwen72b_judge.summary.json
+data/final_benchmark/local_dev50.with_best_v4b_clarification.education_qwen72b_judge.summary.json
+data/final_benchmark/dolomites_dev50.no_clarification.general_qwen72b_judge.summary.json
+data/final_benchmark/dolomites_dev50.with_best_v4b_clarification.general_qwen72b_judge.summary.json
 ```
 
 ### 5.7 风险和限制
 
 ```text
-1. 当前最高分主要是本项目教育数据上的提问 reward，不等于最终方案质量已经被证明。
-2. v4b prompt 对当前 evidence schema 很有效，但是否泛化到官方 DOLOMITES 还要看下一轮 smoke。
+1. 当前模型的最终答案增益已经在本项目中文教育 dev50 上被证明，但不是人工评测结论。
+2. v4b prompt 对当前 education evidence schema 很有效，但没有零样本泛化到官方 DOLOMITES dev50。
 3. 当前 PPO-style update 连续训练会退化，不能直接开全量长期训练。
-4. LLM judge 是新加的 paper-style 评估路径，需要校准；小样本结果不能直接当最终论文结论。
+4. LLM judge 是 paper-style 评估路径，但仍需人工抽样校准；dev50 结果适合作为阶段交接结果，不宜夸大成最终论文结论。
 5. GPU 机离线，所有模型和数据都必须是本地路径。
 ```
 
@@ -255,8 +295,9 @@ data/external/dolomites/final_answers_dev20.with_best_v4b_clarification.qwen72b_
 ```text
 1. 已跑第一版 DOLOMITES dev20 smoke，但 final-answer writer 错用了教育 prompt，因此最终答案分数不能作为正式结论。
 2. corrected rerun 已完成：通用 prompt 下 no-clarification final-answer score 高于 with-clarification。
-3. 因此当前模型不能包装成官方 DOLOMITES final-answer benchmark 已通过。
-4. 当前定位应是“中文教育域提问阶段强 baseline”，后续若要做 DOLOMITES 泛化，需要先改通用 prompt-state / evidence schema / reranking 或偏好训练设计。
+3. 最新 dev50 final-answer benchmark 已完成：本地中文教育 dev50 明确提升，DOLOMITES dev50 未提升。
+4. 因此当前模型不能包装成官方 DOLOMITES final-answer benchmark 已通过。
+5. 当前定位应是“中文教育域主动提问 + 最终学习方案生成有效”的阶段性模型；后续若要做 DOLOMITES 泛化，需要先改通用 prompt-state / evidence schema / reranking 或偏好训练设计。
 ```
 
 训练方向上，不建议继续重复当前 PPO-style 更新。更值得尝试的是：
@@ -270,4 +311,4 @@ data/external/dolomites/final_answers_dev20.with_best_v4b_clarification.qwen72b_
 
 ## 7. 一句话交接版
 
-当前可交付成果是：一个在中文教育任务上表现较强的主动提问信息收集模型配置 `checkpoints/best_proactive_questioner + covered-evidence-v4b`，配套完整实验日志、最佳模型 manifest、DOLOMITES 泛化转换脚本和最终答案 LLM checklist judge。它可以作为阶段性结果交接，但完整论文式 benchmark 还需要跑官方 DOLOMITES 泛化和最终答案质量评估。
+当前可交付成果是：一个在中文教育任务上表现较强的主动提问信息收集模型配置 `checkpoints/best_proactive_questioner + covered-evidence-v4b`，并且在本地中文教育 dev50 上证明了澄清对话能提升最终学习方案 checklist 覆盖率；配套完整实验日志、最佳模型 manifest、DOLOMITES 泛化转换脚本和最终答案 LLM checklist judge。它可以作为阶段性结果交接，但当前没有证明零样本泛化到官方 DOLOMITES final-answer benchmark。
