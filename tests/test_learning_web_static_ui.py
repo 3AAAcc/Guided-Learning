@@ -93,6 +93,16 @@ class LearningWebStaticUiTest(unittest.TestCase):
         submit_start = js.index('form.addEventListener("submit"')
         self.assertLess(js.index("if (messageSubmitting) return", submit_start), js.index('postJson("/api/', submit_start))
 
+    def test_dynamic_profile_workspace_regions_exist(self):
+        html = INDEX.read_text(encoding="utf-8")
+
+        self.assertIn('class="app-status"', html)
+        self.assertIn('id="profileCount"', html)
+        self.assertIn('id="missingCount"', html)
+        self.assertIn('id="timeline"', html)
+        self.assertIn('id="roadmapPanel"', html)
+        self.assertIn('id="roadmap"', html)
+
 
 if __name__ == "__main__":
     unittest.main()
