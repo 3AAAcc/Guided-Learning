@@ -136,8 +136,8 @@ def _strip_leaked_reasoning_prefix(text: str) -> str:
     if not original or not _leaks_reasoning_trace(original):
         return original
     plan_start_patterns = (
-        r"(?m)^\s*(?:#{1,6}\s*)?(?:\*\*)?[一二三四五六七八九十]+[、.．]\s*(?:学习目标|目标|阶段安排|时间|练习|检查|适配|新手|入门)",
-        r"(?m)^\s*(?:#{1,6}\s*)?(?:\*\*)?一[、.．]",
+        r"(?m)^\s*(?:#{1,6}\s*)?(?:\*{1,2})?(?:[一二三四五六七八九十]+|[1-9][0-9]*)[、.．]\s*(?:学习目标|目标|阶段安排|时间|练习|检查|适配|新手|入门)",
+        r"(?m)^\s*(?:#{1,6}\s*)?(?:\*{1,2})?一[、.．]",
         r"(?m)^\s*#{1,6}\s*(?:学习目标|目标|阶段安排|时间|练习|检查|适配|新手|入门)",
     )
     for pattern in plan_start_patterns:
@@ -165,6 +165,10 @@ def _build_chinese_rewrite_prompt(text: str, output_kind: str, remove_reasoning:
 """
 
 
+def _safe_generation_error(output_kind: str) -> str:
+    return f"生成{output_kind}时检测到不应展示的中间分析，请重新生成。"
+
+
 def _rewrite_if_needed(generator: Any, text: str, output_kind: str) -> str:
     stripped = _strip_leaked_reasoning_prefix(text)
     remove_reasoning = _leaks_reasoning_trace(stripped)
@@ -174,9 +178,11 @@ def _rewrite_if_needed(generator: Any, text: str, output_kind: str) -> str:
         generator.generate_text(_build_chinese_rewrite_prompt(stripped, output_kind, remove_reasoning=remove_reasoning))
     ).strip()
     rewritten = _strip_leaked_reasoning_prefix(rewritten)
-    if _leaks_reasoning_trace(rewritten):
+    if rewritten and not _leaks_reasoning_trace(rewritten):
+        return rewritten
+    if stripped and not _leaks_reasoning_trace(stripped):
         return stripped
-    return rewritten or stripped
+    return _safe_generation_error(output_kind)
 
 
 class MockLearningModels:

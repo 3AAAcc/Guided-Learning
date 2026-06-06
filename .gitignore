@@ -67,3 +67,6 @@ checkpoints/*
 # Generated LLM smoke/backup data
 /data/tasks.llm_*.jsonl
 /data/tasks.local_backup.jsonl
+
+
+.superpowers

@@ -197,6 +197,50 @@ class LearningWebModelClientsTest(unittest.TestCase):
         self.assertEqual(result, cleaned)
         self.assertEqual(len(answer_generator.prompts), 1)
 
+    def test_final_answer_strips_numbered_draft_after_leaked_thinking_process(self):
+        state = DialogueState(user_input="我想学Python，帮我规划一下")
+        state.add_question("你每天能学多久？")
+        state.add_answer("2小时")
+        leaked = """Here's a thinking process:
+
+1. Analyze User Input:
+- Role/Constraint: Rigorous Chinese personalized plan assistant.
+- Original Request: 我想学Python，帮我规划一下
+
+3. Draft - Section by Section:
+   *1. 学习目标和适用对象判断*
+   目标是掌握 Python 核心语法，并为后续自学 AI 相关知识打基础。
+"""
+        answer_generator = _ScriptedGenerator([leaked])
+        models = LocalQwenLearningModels(question_generator=_ScriptedGenerator([]), answer_generator=answer_generator)
+
+        result = models.generate_final_answer(state)
+
+        self.assertNotIn("thinking process", result.lower())
+        self.assertNotIn("Analyze User Input", result)
+        self.assertNotIn("Draft - Section", result)
+        self.assertTrue(result.startswith("*1. 学习目标"))
+        self.assertEqual(len(answer_generator.prompts), 1)
+
+    def test_final_answer_does_not_return_original_leak_when_rewrite_still_leaks(self):
+        state = DialogueState(user_input="我想学Python")
+        leaked = """Here's a thinking process:
+1. Analyze User Input:
+- Role: plan assistant
+"""
+        still_leaked = """Here's a thinking process:
+1. Analyze User Input:
+- Constraint: Chinese only
+"""
+        answer_generator = _ScriptedGenerator([leaked, still_leaked])
+        models = LocalQwenLearningModels(question_generator=_ScriptedGenerator([]), answer_generator=answer_generator)
+
+        result = models.generate_final_answer(state)
+
+        self.assertNotIn("thinking process", result.lower())
+        self.assertNotIn("Analyze User Input", result)
+        self.assertIn("重新生成", result)
+
     def test_question_rewrites_mostly_english_output_to_chinese(self):
         state = DialogueState(user_input="我想学CV")
         question_generator = _ScriptedGenerator([
