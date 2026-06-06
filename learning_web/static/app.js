@@ -9,9 +9,16 @@ const finalPanel = document.getElementById("finalPanel");
 const finalAnswer = document.getElementById("finalAnswer");
 const finalTitle = document.getElementById("finalTitle");
 const infoSummary = document.getElementById("infoSummary");
+const timeline = document.getElementById("timeline");
+const roadmapPanel = document.getElementById("roadmapPanel");
+const roadmap = document.getElementById("roadmap");
+const profileCount = document.getElementById("profileCount");
+const missingCount = document.getElementById("missingCount");
+const phaseText = document.getElementById("phaseText");
 const copyFinalButton = document.getElementById("copyFinalButton");
 const downloadFinalButton = document.getElementById("downloadFinalButton");
 const REQUEST_TIMEOUT_MS = 180000;
+const TYPE_DELAY_MS = 12;
 
 let started = false;
 let readyForFinal = false;
@@ -26,6 +33,26 @@ function appendMessage(role, text) {
   div.textContent = text;
   messages.appendChild(div);
   messages.scrollTop = messages.scrollHeight;
+  return div;
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+async function typeAssistantText(element, text) {
+  const content = String(text || "");
+  element.textContent = "";
+  for (const char of content) {
+    element.textContent += char;
+    messages.scrollTop = messages.scrollHeight;
+    await sleep(TYPE_DELAY_MS);
+  }
+}
+
+async function appendAssistantMessage(text) {
+  const div = appendMessage("assistant", "");
+  await typeAssistantText(div, text);
 }
 
 async function postJson(url, payload) {
@@ -132,9 +159,18 @@ function renderMarkdown(markdown) {
   return html.join("\n");
 }
 
+function updateProfileCounters(items) {
+  const rows = Array.isArray(items) ? items : [];
+  const confirmed = rows.filter((item) => item.status === "confirmed" || item.status === "collected").length;
+  const missing = rows.filter((item) => item.status === "missing").length;
+  profileCount.textContent = String(confirmed);
+  missingCount.textContent = String(missing);
+}
+
 function renderInfoSummary(items) {
   infoSummary.innerHTML = "";
   const rows = Array.isArray(items) ? items : [];
+  updateProfileCounters(rows);
   if (!rows.length) {
     const empty = document.createElement("p");
     empty.className = "info-empty";
@@ -152,14 +188,16 @@ function renderInfoSummary(items) {
 
     const value = document.createElement("div");
     value.className = "info-value";
-    if (item.status === "collected") {
+    if (item.status === "confirmed" || item.status === "collected") {
       value.textContent = item.value || "已明确";
     } else if (item.status === "inferred") {
       value.textContent = item.value || "已推断";
     } else if (item.status === "missing") {
-      value.textContent = "待补充";
+      value.textContent = item.value || "待补充";
+    } else if (item.status === "do_not_ask") {
+      value.textContent = item.value || "不再追问";
     } else {
-      value.textContent = "未明确";
+      value.textContent = item.value || "未明确";
     }
 
     row.appendChild(label);
@@ -168,19 +206,85 @@ function renderInfoSummary(items) {
   }
 }
 
+function renderTimeline(events) {
+  timeline.innerHTML = "";
+  const rows = Array.isArray(events) ? events : [];
+  if (!rows.length) {
+    const empty = document.createElement("p");
+    empty.className = "timeline-empty";
+    empty.textContent = "对话开始后会显示画像构建过程。";
+    timeline.appendChild(empty);
+    return;
+  }
+  rows.forEach((event, index) => {
+    const node = document.createElement("details");
+    node.className = "timeline-node";
+    node.open = index === rows.length - 1;
+
+    const summary = document.createElement("summary");
+    summary.textContent = `Turn ${event.turn ?? 0} ${event.title || "画像更新"}`;
+
+    const body = document.createElement("div");
+    body.className = "timeline-body";
+    body.innerHTML = `
+      <p>${escapeHtml(event.summary || "已更新画像。")}</p>
+      <dl>
+        <dt>已确认</dt><dd>${escapeHtml((event.confirmed || []).join("、") || "无")}</dd>
+        <dt>模型推断</dt><dd>${escapeHtml((event.inferred || []).join("、") || "无")}</dd>
+        <dt>仍缺少</dt><dd>${escapeHtml((event.missing || []).join("、") || "无")}</dd>
+        <dt>不再追问</dt><dd>${escapeHtml((event.do_not_ask || []).join("、") || "无")}</dd>
+      </dl>
+    `;
+
+    node.appendChild(summary);
+    node.appendChild(body);
+    timeline.appendChild(node);
+  });
+}
+
+function renderRoadmap(items) {
+  roadmap.innerHTML = "";
+  const rows = Array.isArray(items) ? items : [];
+  if (!rows.length) {
+    roadmapPanel.classList.add("hidden");
+    return;
+  }
+  roadmapPanel.classList.remove("hidden");
+  for (const item of rows) {
+    const node = document.createElement("article");
+    node.className = "roadmap-node";
+    const tasks = (item.tasks || []).map((task) => `<li>${escapeHtml(task)}</li>`).join("");
+    const rationale = (item.rationale || []).map((text) => `<li>${escapeHtml(text)}</li>`).join("");
+    const checkpoints = (item.checkpoints || []).map((text) => `<li>${escapeHtml(text)}</li>`).join("");
+    node.innerHTML = `
+      <div class="roadmap-stage">${escapeHtml(item.stage || "")}</div>
+      <h4>${escapeHtml(item.title || "学习阶段")}</h4>
+      ${item.duration ? `<p class="roadmap-duration">${escapeHtml(item.duration)}</p>` : ""}
+      ${tasks ? `<h5>任务</h5><ul>${tasks}</ul>` : ""}
+      ${rationale ? `<h5>个性化依据</h5><ul>${rationale}</ul>` : ""}
+      ${checkpoints ? `<h5>检查点</h5><ul>${checkpoints}</ul>` : ""}
+    `;
+    roadmap.appendChild(node);
+  }
+}
+
 async function finalizePlan() {
   if (!started || finalizing) return;
   finalizing = true;
   setBusy(true);
   statusText.textContent = "正在生成学习方案...";
+  phaseText.textContent = "生成中";
   try {
     const data = await postJson("/api/finalize");
     renderInfoSummary(data.info_summary);
+    renderTimeline(data.timeline);
+    renderRoadmap(data.roadmap);
     finalOutputLabel = data.final_output_label || finalOutputLabel || "方案";
     finalTitle.textContent = finalOutputLabel;
     finalAnswerMarkdown = data.final_answer || "";
     finalAnswer.innerHTML = renderMarkdown(finalAnswerMarkdown);
     finalPanel.classList.remove("hidden");
+    phaseText.textContent = "已完成";
     statusText.textContent = "学习方案已生成。";
   } catch (error) {
     appendMessage("assistant", `生成失败：${error.message}`);
@@ -191,10 +295,14 @@ async function finalizePlan() {
 }
 
 async function handleAssistantResponse(data) {
+  if (data.assistant_explanation) {
+    await appendAssistantMessage(data.assistant_explanation);
+  }
   if (data.assistant_message) {
-    appendMessage("assistant", data.assistant_message);
+    await appendAssistantMessage(data.assistant_message);
   }
   renderInfoSummary(data.info_summary);
+  renderTimeline(data.timeline);
   finalOutputLabel = data.final_output_label || "方案";
   if (finalTitle) {
     finalTitle.textContent = finalOutputLabel;
@@ -202,10 +310,12 @@ async function handleAssistantResponse(data) {
   if (data.status === "stopped") {
     started = false;
     readyForFinal = false;
+    phaseText.textContent = "已停止";
     statusText.textContent = "当前请求没有进入学习方案生成流程。";
     return;
   }
   readyForFinal = data.status === "ready";
+  phaseText.textContent = readyForFinal ? "生成中" : "澄清中";
   statusText.textContent = readyForFinal ? `信息已基本足够，正在生成${finalOutputLabel}。` : "继续回答助手的问题。";
   if (data.status === "ready") {
     await finalizePlan();
@@ -230,6 +340,7 @@ form.addEventListener("submit", async (event) => {
   appendMessage("user", text);
   setBusy(true);
   statusText.textContent = "正在等待模型响应...";
+  phaseText.textContent = "分析中";
   try {
     const data = started
       ? await postJson("/api/answer", { answer: text })
@@ -238,6 +349,7 @@ form.addEventListener("submit", async (event) => {
     await handleAssistantResponse(data);
   } catch (error) {
     statusText.textContent = "请求失败，请检查后端服务是否仍在运行。";
+    phaseText.textContent = "异常";
     appendMessage("assistant", `出错了：${error.message}`);
   } finally {
     messageSubmitting = false;
@@ -266,6 +378,11 @@ resetButton.addEventListener("click", async () => {
     finalAnswer.innerHTML = "";
     finalPanel.classList.add("hidden");
     renderInfoSummary([]);
+    renderTimeline([]);
+    renderRoadmap([]);
+    profileCount.textContent = "0";
+    missingCount.textContent = "0";
+    phaseText.textContent = "澄清中";
     statusText.textContent = "输入你的学习需求，助手会先问几个澄清问题。";
     input.value = "";
   } catch (error) {
@@ -299,3 +416,5 @@ downloadFinalButton.addEventListener("click", () => {
 });
 
 renderInfoSummary([]);
+renderTimeline([]);
+renderRoadmap([]);

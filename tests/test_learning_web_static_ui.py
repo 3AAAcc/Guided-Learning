@@ -103,6 +103,16 @@ class LearningWebStaticUiTest(unittest.TestCase):
         self.assertIn('id="roadmapPanel"', html)
         self.assertIn('id="roadmap"', html)
 
+    def test_dynamic_profile_frontend_renderers_exist(self):
+        js = APP_JS.read_text(encoding="utf-8")
+
+        self.assertIn("function renderTimeline", js)
+        self.assertIn("function renderRoadmap", js)
+        self.assertIn("function typeAssistantText", js)
+        self.assertIn("assistant_explanation", js)
+        self.assertIn("profileCount", js)
+        self.assertIn("missingCount", js)
+
 
 if __name__ == "__main__":
     unittest.main()
