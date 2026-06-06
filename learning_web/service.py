@@ -8,6 +8,7 @@ from learning_web.explainers import build_assistant_explanation, build_explanati
 from learning_web.info_summary import summarize_collected_info
 from learning_web.model_clients import LearningModels
 from learning_web.planner_clients import PlannerClient
+from learning_web.roadmap import fallback_extract_roadmap
 from learning_web.scope_guard import assess_followup_answer, assess_initial_request
 
 
@@ -128,6 +129,7 @@ class LearningDemoService:
         final_answer = self.models.generate_final_answer(state)
         logger.info("learning_web final_answer duration_ms=%.1f turn_count=%s", (perf_counter() - started) * 1000, state.turn_count)
         state.mark_final(final_answer)
+        roadmap = fallback_extract_roadmap(final_answer)
         return {
             "session_id": state.session_id,
             "status": "final",
@@ -135,8 +137,11 @@ class LearningDemoService:
             "task_label": state.task_label,
             "final_output_label": state.final_output_label,
             "final_answer": final_answer,
+            "roadmap": roadmap,
             "turn_count": state.turn_count,
             "info_summary": summarize_collected_info(state),
+            "timeline_event": state.latest_timeline_event(),
+            "timeline": state.timeline,
         }
 
     def public_state(self) -> dict[str, object]:

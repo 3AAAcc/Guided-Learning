@@ -41,6 +41,7 @@ class LearningWebAppTest(unittest.TestCase):
         self.assertEqual(start.json()["assistant_message"], "你有什么基础？")
         self.assertEqual(answer.json()["status"], "ready")
         self.assertEqual(final.json()["final_answer"], "最终方案文本")
+        self.assertIn("roadmap", final.json())
 
     def test_start_rejects_blank_input(self):
         app = create_app(LearningDemoService(models=MockLearningModels()))

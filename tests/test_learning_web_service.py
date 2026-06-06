@@ -222,6 +222,8 @@ class LearningWebServiceTest(unittest.TestCase):
 
         self.assertEqual(result["status"], "final")
         self.assertEqual(result["final_answer"], "最终方案文本")
+        self.assertIn("roadmap", result)
+        self.assertTrue(result["roadmap"])
 
     def test_finalize_allows_user_to_end_early_with_pending_question(self):
         service = LearningDemoService(models=MockLearningModels(questions=["你有什么基础？"], final_answer="提前方案"))
