@@ -55,6 +55,60 @@ async function appendAssistantMessage(text) {
   await typeAssistantText(div, text);
 }
 
+function appendAssistantSection(parent, className, labelText) {
+  const section = document.createElement("div");
+  section.className = className;
+
+  const label = document.createElement("div");
+  label.className = "assistant-section-label";
+  label.textContent = labelText;
+
+  const content = document.createElement("div");
+  content.className = "assistant-section-content";
+
+  section.appendChild(label);
+  section.appendChild(content);
+  parent.appendChild(section);
+  return content;
+}
+
+async function appendAssistantResponse(explanation, question, status) {
+  const hasExplanation = String(explanation || "").trim();
+  const hasQuestion = String(question || "").trim();
+  if (!hasExplanation && !hasQuestion) return;
+
+  const div = document.createElement("div");
+  div.className = "message assistant composite";
+
+  let reasoningContent = null;
+  if (hasExplanation) {
+    reasoningContent = appendAssistantSection(div, "assistant-reasoning", "思考摘要");
+  }
+
+  let questionContent = null;
+  if (hasQuestion) {
+    const label = status === "ready" ? "生成状态" : status === "stopped" ? "提示" : "继续追问";
+    questionContent = appendAssistantSection(div, "assistant-question", label);
+    const loading = document.createElement("span");
+    loading.className = "assistant-loading";
+    loading.setAttribute("aria-hidden", "true");
+    loading.innerHTML = "<i></i><i></i><i></i>";
+    questionContent.appendChild(loading);
+  }
+
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+
+  if (reasoningContent) {
+    reasoningContent.textContent = hasExplanation;
+  }
+  if (questionContent) {
+    await sleep(160);
+    questionContent.innerHTML = "";
+    await typeAssistantText(questionContent, hasQuestion);
+  }
+}
+
 async function postJson(url, payload) {
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
@@ -217,27 +271,39 @@ function renderTimeline(events) {
     return;
   }
   rows.forEach((event, index) => {
-    const node = document.createElement("details");
-    node.className = "timeline-node";
-    node.open = index === rows.length - 1;
+    const node = document.createElement("article");
+    node.className = `timeline-node ${index === rows.length - 1 ? "current" : ""}`;
 
-    const summary = document.createElement("summary");
-    summary.textContent = `Turn ${event.turn ?? 0} ${event.title || "画像更新"}`;
+    const marker = document.createElement("div");
+    marker.className = "timeline-node-index";
+    marker.textContent = String(event.turn ?? index);
 
-    const body = document.createElement("div");
-    body.className = "timeline-body";
-    body.innerHTML = `
+    const content = document.createElement("div");
+    content.className = "timeline-node-content";
+
+    const confirmed = (event.confirmed || []).join("、") || "无";
+    const inferred = (event.inferred || []).join("、") || "无";
+    const missing = (event.missing || []).join("、") || "无";
+    const doNotAsk = (event.do_not_ask || []).join("、") || "无";
+    const goal = event.next_question_goal ? `<p class="timeline-goal">下一问：${escapeHtml(event.next_question_goal)}</p>` : "";
+
+    content.innerHTML = `
+      <div class="timeline-node-top">
+        <span>Turn ${escapeHtml(event.turn ?? index)}</span>
+        <strong>${escapeHtml(event.title || "画像更新")}</strong>
+      </div>
       <p>${escapeHtml(event.summary || "已更新画像。")}</p>
+      ${goal}
       <dl>
-        <dt>已确认</dt><dd>${escapeHtml((event.confirmed || []).join("、") || "无")}</dd>
-        <dt>模型推断</dt><dd>${escapeHtml((event.inferred || []).join("、") || "无")}</dd>
-        <dt>仍缺少</dt><dd>${escapeHtml((event.missing || []).join("、") || "无")}</dd>
-        <dt>不再追问</dt><dd>${escapeHtml((event.do_not_ask || []).join("、") || "无")}</dd>
+        <dt>已确认</dt><dd>${escapeHtml(confirmed)}</dd>
+        <dt>模型推断</dt><dd>${escapeHtml(inferred)}</dd>
+        <dt>仍缺少</dt><dd>${escapeHtml(missing)}</dd>
+        <dt>不再追问</dt><dd>${escapeHtml(doNotAsk)}</dd>
       </dl>
     `;
 
-    node.appendChild(summary);
-    node.appendChild(body);
+    node.appendChild(marker);
+    node.appendChild(content);
     timeline.appendChild(node);
   });
 }
@@ -295,12 +361,7 @@ async function finalizePlan() {
 }
 
 async function handleAssistantResponse(data) {
-  if (data.assistant_explanation) {
-    await appendAssistantMessage(data.assistant_explanation);
-  }
-  if (data.assistant_message) {
-    await appendAssistantMessage(data.assistant_message);
-  }
+  await appendAssistantResponse(data.assistant_explanation, data.assistant_message, data.status);
   renderInfoSummary(data.info_summary);
   renderTimeline(data.timeline);
   finalOutputLabel = data.final_output_label || "方案";

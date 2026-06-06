@@ -241,6 +241,29 @@ class LearningWebModelClientsTest(unittest.TestCase):
         self.assertNotIn("Analyze User Input", result)
         self.assertIn("重新生成", result)
 
+    def test_final_answer_extracts_visible_plan_after_chinese_reasoning_block(self):
+        state = DialogueState(user_input="我想学计算机视觉")
+        state.add_question("你每周能学多久？")
+        state.add_answer("每周 5 小时，是新手。")
+        leaked = """思考过程：
+先分析用户基础、时间和目标，这些内容不应该展示给用户。
+
+# 个性化学习方案
+## 第一阶段：建立计算机视觉直觉
+- 每周安排 2 次入门学习。
+- 先用图片分类案例认识任务边界。
+"""
+        answer_generator = _ScriptedGenerator([leaked])
+        models = LocalQwenLearningModels(question_generator=_ScriptedGenerator([]), answer_generator=answer_generator)
+
+        result = models.generate_final_answer(state)
+
+        self.assertNotIn("思考过程", result)
+        self.assertNotIn("先分析用户", result)
+        self.assertTrue(result.startswith("# 个性化学习方案"))
+        self.assertIn("第一阶段：建立计算机视觉直觉", result)
+        self.assertEqual(len(answer_generator.prompts), 1)
+
     def test_question_rewrites_mostly_english_output_to_chinese(self):
         state = DialogueState(user_input="我想学CV")
         question_generator = _ScriptedGenerator([

@@ -103,6 +103,31 @@ class LearningWebStaticUiTest(unittest.TestCase):
         self.assertIn('id="roadmapPanel"', html)
         self.assertIn('id="roadmap"', html)
 
+    def test_assistant_response_combines_explanation_and_question_in_one_message_card(self):
+        js = APP_JS.read_text(encoding="utf-8")
+        css = CSS.read_text(encoding="utf-8")
+
+        self.assertIn("function appendAssistantResponse", js)
+        self.assertIn("assistant-reasoning", js)
+        self.assertIn("assistant-question", js)
+        self.assertIn("思考摘要", js)
+        self.assertIn("继续追问", js)
+        self.assertNotIn("await appendAssistantMessage(data.assistant_explanation);", js)
+        self.assertIn(".message.assistant.composite", css)
+        self.assertIn(".assistant-section-label", css)
+        self.assertIn(".assistant-loading", css)
+
+    def test_timeline_panel_has_right_column_card_structure(self):
+        css = CSS.read_text(encoding="utf-8")
+        js = APP_JS.read_text(encoding="utf-8")
+
+        self.assertIn("grid-template-columns: minmax(260px, 300px) minmax(460px, 1fr) minmax(340px, 380px)", css)
+        self.assertIn(".timeline-panel::before", css)
+        self.assertIn(".timeline-node-index", css)
+        self.assertIn(".timeline-node-content", css)
+        self.assertIn("timeline-node-index", js)
+        self.assertIn("timeline-node-content", js)
+
     def test_dynamic_profile_frontend_renderers_exist(self):
         js = APP_JS.read_text(encoding="utf-8")
 
