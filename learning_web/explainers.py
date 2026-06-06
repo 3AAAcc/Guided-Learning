@@ -49,6 +49,34 @@ def _last_answer(state: DialogueState) -> str:
     return state.history[-1].answer.strip()
 
 
+def _merge_visible_info_summary(
+    state: DialogueState,
+    confirmed: list[str],
+    inferred: list[str],
+    missing: list[str],
+    do_not_ask: list[str],
+) -> None:
+    if confirmed or inferred:
+        return
+    from learning_web.info_summary import summarize_collected_info
+
+    for item in summarize_collected_info(state):
+        label = str(item.get("label", "")).strip()
+        if not label:
+            continue
+        status = normalize_profile_status(str(item.get("status", "")))
+        if status == "confirmed" and label not in confirmed:
+            confirmed.append(label)
+        elif status == "inferred" and label not in inferred:
+            inferred.append(label)
+        elif status == "missing" and label not in missing:
+            missing.append(label)
+        elif status == "do_not_ask":
+            value = str(item.get("value", "")).strip() or label
+            if value not in do_not_ask:
+                do_not_ask.append(value)
+
+
 def build_explanation_event(state: DialogueState, event_type: str = "profile_update") -> dict[str, Any]:
     confirmed = _slot_names_by_status(state, "confirmed")
     inferred = _slot_names_by_status(state, "inferred")
@@ -57,6 +85,7 @@ def build_explanation_event(state: DialogueState, event_type: str = "profile_upd
         if slot not in missing:
             missing.append(slot)
     do_not_ask = [str(item).strip() for item in getattr(state, "do_not_ask", []) if str(item).strip()]
+    _merge_visible_info_summary(state, confirmed, inferred, missing, do_not_ask)
     next_goal = str(getattr(state, "next_question_goal", "")).strip()
 
     if event_type == "session_start":

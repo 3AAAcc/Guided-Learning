@@ -128,6 +128,21 @@ class LearningWebStaticUiTest(unittest.TestCase):
         self.assertIn("timeline-node-index", js)
         self.assertIn("timeline-node-content", js)
 
+    def test_workspace_columns_have_fixed_height_and_internal_scrollbars(self):
+        css = CSS.read_text(encoding="utf-8")
+
+        self.assertIn("height: clamp(520px, calc(100vh - 250px), 760px)", css)
+        self.assertIn(""".info-panel,
+.timeline-panel,
+.conversation""", css)
+        self.assertIn("height: 100%;", css)
+        self.assertIn(".info-summary", css)
+        self.assertIn("overflow-y: auto", css)
+        self.assertIn(".messages", css)
+        self.assertIn("min-height: 0", css)
+        self.assertIn(".final-panel", css)
+        self.assertIn("max-height: 44%", css)
+
     def test_dynamic_profile_frontend_renderers_exist(self):
         js = APP_JS.read_text(encoding="utf-8")
 

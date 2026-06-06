@@ -35,6 +35,21 @@ class LearningWebExplainersTest(unittest.TestCase):
         self.assertNotIn("thinking process", serialized)
         self.assertNotIn("chain-of-thought", serialized)
 
+    def test_build_explanation_event_falls_back_to_visible_info_summary(self):
+        state = DialogueState(user_input="我想刷 LeetCode 找工作，C++ 有基础")
+        state.add_question("你每天能投入多久？")
+        state.add_answer("每天 3 小时，主要困难是想不清楚题目怎么拆解")
+        state.readiness = {"ready": False, "reason": "还缺偏好", "missing": ["学习偏好"]}
+
+        event = build_explanation_event(state, event_type="profile_update")
+
+        self.assertIn("学习目标", event["confirmed"])
+        self.assertIn("已有基础", event["confirmed"])
+        self.assertIn("可投入时间", event["confirmed"])
+        self.assertIn("学习限制", event["confirmed"])
+        self.assertIn("学习偏好", event["missing"])
+        self.assertNotEqual(event["summary"], "已记录用户回答，并继续判断还需要补充哪些信息。")
+
     def test_build_assistant_explanation_prefers_next_question_goal(self):
         event = {
             "summary": "已记录目标偏就业。",

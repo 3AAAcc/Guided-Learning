@@ -121,6 +121,18 @@ def _leaks_reasoning_trace(text: str) -> bool:
         "deconstruct constraints",
         "mental refinement",
         "draft - section",
+        "target audience:",
+        "objectives:",
+        "phases:",
+        "time/pacing:",
+        "practice/tasks:",
+        "check/self-test:",
+        "adaptation:",
+        "novice/exploration path:",
+        "map to constraints",
+        "i need to output",
+        "i will draft",
+        "*section ",
         "role:",
         "constraint:",
         "output format:",
@@ -131,21 +143,97 @@ def _leaks_reasoning_trace(text: str) -> bool:
     return any(marker in normalized for marker in reasoning_markers)
 
 
+_SECTION_NUMERALS = {
+    "1": "一",
+    "2": "二",
+    "3": "三",
+    "4": "四",
+    "5": "五",
+    "6": "六",
+    "7": "七",
+    "8": "八",
+    "9": "九",
+    "10": "十",
+}
+
+
+def _clean_reasoning_lines(text: str) -> str:
+    cleaned: list[str] = []
+    skip_prefixes = (
+        "structure:",
+        "target audience:",
+        "- target audience:",
+        "objectives:",
+        "- objectives:",
+        "phases:",
+        "- phases:",
+        "time/pacing:",
+        "- time/pacing:",
+        "practice/tasks:",
+        "- practice/tasks:",
+        "check/self-test:",
+        "- check/self-test:",
+        "adaptation:",
+        "- adaptation:",
+        "novice/exploration path:",
+        "- novice/exploration path:",
+    )
+    skip_fragments = (
+        "map to constraints",
+        "i need to output",
+        "i will draft",
+        "note:",
+    )
+    for raw_line in str(text or "").splitlines():
+        line = raw_line.strip()
+        if not line:
+            if cleaned and cleaned[-1] != "":
+                cleaned.append("")
+            continue
+        section = re.match(r"^\*{0,2}section\s+([0-9]{1,2})\s*[:：]\s*(.+?)\*{0,2}$", line, flags=re.I)
+        if section:
+            title = section.group(2).strip(" *")
+            if re.search(r"[\u4e00-\u9fff]", title):
+                cleaned.append(f"{_SECTION_NUMERALS.get(section.group(1), section.group(1))}、{title}")
+            continue
+        lowered = line.lower()
+        if lowered.startswith(skip_prefixes) or any(fragment in lowered for fragment in skip_fragments):
+            continue
+        if "->" in line and re.search(r"[A-Za-z]", line):
+            continue
+        if not re.search(r"[\u4e00-\u9fff]", line) and len(re.findall(r"[A-Za-z]{3,}", line)) >= 1:
+            continue
+        cleaned.append(raw_line.strip())
+    return "\n".join(cleaned).strip()
+
+
 def _strip_leaked_reasoning_prefix(text: str) -> str:
     original = str(text or "").strip()
-    if not original or not _leaks_reasoning_trace(original):
+    if not original:
+        return original
+    if not _leaks_reasoning_trace(original):
         return original
     plan_start_patterns = (
+        r"(?im)^\s*\*{0,2}section\s+1\s*[:：]\s*[^\n]*[\u4e00-\u9fff]",
         r"(?m)^\s*(?:#{1,6}\s*)?(?:\*{1,2})?(?:个性化)?(?:学习|复习|备考|项目|入门)?(?:方案|路线|计划|规划|路径)",
         r"(?m)^\s*(?:#{1,6}\s*)?(?:第一|第[一二三四五六七八九十1-9][0-9]*|阶段\s*[一二三四五六七八九十1-9][0-9]*)[阶段步部分：:、.．\s]",
         r"(?m)^\s*(?:#{1,6}\s*)?(?:\*{1,2})?(?:[一二三四五六七八九十]+|[1-9][0-9]*)[、.．]\s*(?:学习目标|目标|阶段安排|时间|练习|检查|适配|新手|入门)",
         r"(?m)^\s*(?:#{1,6}\s*)?(?:\*{1,2})?一[、.．]",
         r"(?m)^\s*#{1,6}\s*(?:学习目标|目标|阶段安排|时间|练习|检查|适配|新手|入门)",
     )
+    candidates: list[str] = []
     for pattern in plan_start_patterns:
-        match = re.search(pattern, original)
-        if match:
-            return original[match.start():].strip()
+        for match in re.finditer(pattern, original):
+            candidates.append(original[match.start():].strip())
+    candidates.append(original)
+    for candidate in candidates:
+        cleaned = _clean_reasoning_lines(candidate)
+        if cleaned and not _leaks_reasoning_trace(cleaned):
+            return cleaned
+    for candidate in candidates:
+        cleaned = _clean_reasoning_lines(candidate)
+        if cleaned:
+            return cleaned
     return original
 
 

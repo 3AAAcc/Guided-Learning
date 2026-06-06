@@ -264,6 +264,41 @@ class LearningWebModelClientsTest(unittest.TestCase):
         self.assertIn("第一阶段：建立计算机视觉直觉", result)
         self.assertEqual(len(answer_generator.prompts), 1)
 
+    def test_final_answer_removes_english_planning_trace_before_section_draft(self):
+        state = DialogueState(user_input="我想用 C++ 刷 LeetCode 找工作")
+        state.add_question("你每天能学多久？")
+        state.add_answer("每天 3 小时，C++ 有基础，但做题想不清楚。")
+        leaked = """1. 学习目标和适用对象判断 -> 学习目标和适用对象评估
+- Target Audience: C++ basics known, 3 hrs/day, goal: job hunting via LeetCode.
+- Objectives: Master algorithmic thinking and pass interviews.
+
+2. **Map to Constraints & Structure:**
+I need to output exactly 7 sections.
+Structure:
+一、学习目标和适用对象评估
+二、阶段安排
+
+*Section 1: 学习目标和适用对象评估*
+- 适用对象：已掌握 C++ 基础语法，每日可投入约 3 小时，以通过技术面试和求职为主要目标的学习者。
+- 学习目标：系统掌握算法思维，熟练运用 C++ 与 STL 高效解决 LeetCode 题目。
+
+*Section 2: 阶段安排*
+- 第一阶段：算法思维框架与基础巩固。
+"""
+        answer_generator = _ScriptedGenerator([leaked])
+        models = LocalQwenLearningModels(question_generator=_ScriptedGenerator([]), answer_generator=answer_generator)
+
+        result = models.generate_final_answer(state)
+
+        self.assertNotIn("Target Audience", result)
+        self.assertNotIn("Map to Constraints", result)
+        self.assertNotIn("I need to output", result)
+        self.assertNotIn("Section 1", result)
+        self.assertIn("一、学习目标和适用对象评估", result)
+        self.assertIn("适用对象：已掌握 C++ 基础语法", result)
+        self.assertIn("二、阶段安排", result)
+        self.assertEqual(len(answer_generator.prompts), 1)
+
     def test_question_rewrites_mostly_english_output_to_chinese(self):
         state = DialogueState(user_input="我想学CV")
         question_generator = _ScriptedGenerator([

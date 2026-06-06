@@ -21,7 +21,13 @@ INFO_CATEGORIES = (
         key="learning_goal",
         label="学习目标",
         missing_aliases=("学习目标", "目标", "目标成果", "目标成果形式"),
-        patterns=(r"目标是[^，。；\n]*", r"希望[^，。；\n]*", r"为了[^，。；\n]*", r"想学[^，。；\n]*"),
+        patterns=(
+            r"目标是[^，。；\n]*",
+            r"希望[^，。；\n]*",
+            r"为了[^，。；\n]*",
+            r"想学[^，。；\n]*",
+            r"[^，。；\n]*(?:想刷|找工作|求职|面试|技术面)[^，。；\n]*",
+        ),
     ),
     InfoCategory(
         key="prior_knowledge",
