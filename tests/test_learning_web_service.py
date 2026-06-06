@@ -36,6 +36,16 @@ class LearningWebServiceTest(unittest.TestCase):
         self.assertIn("info_summary", result)
         self.assertTrue(any(item["key"] == "learning_goal" for item in result["info_summary"]))
 
+    def test_start_response_includes_initial_timeline(self):
+        service = LearningDemoService(models=MockLearningModels(questions=["你有什么基础？"]))
+
+        result = service.start("我想学 CV")
+
+        self.assertIn("timeline", result)
+        self.assertEqual(len(result["timeline"]), 1)
+        self.assertEqual(result["timeline"][0]["turn"], 0)
+        self.assertEqual(result["timeline"][0]["event_type"], "session_start")
+
     def test_planner_ready_decision_stops_question_loop(self):
         service = LearningDemoService(
             models=MockLearningModels(

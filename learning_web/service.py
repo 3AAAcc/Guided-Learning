@@ -4,6 +4,7 @@ import logging
 from time import perf_counter
 
 from learning_web.dialogue_state import DialogueState
+from learning_web.explainers import build_assistant_explanation, build_explanation_event
 from learning_web.info_summary import summarize_collected_info
 from learning_web.model_clients import LearningModels
 from learning_web.planner_clients import PlannerClient
@@ -76,7 +77,8 @@ class LearningDemoService:
         self._configure_adaptive_schema_if_needed()
         question = self._next_question()
         self.state.add_question(question)
-        return self._asking_response(question)
+        event = self._append_timeline_event("session_start")
+        return self._asking_response(question, event)
 
     def answer(self, answer: str) -> dict[str, object]:
         state = self._require_state()
@@ -89,13 +91,15 @@ class LearningDemoService:
             state.restart(answer, scope.mode, scope.task_label, scope.final_output_label)
             question = self._next_question()
             state.add_question(question)
-            return self._asking_response(question)
+            event = self._append_timeline_event("session_start")
+            return self._asking_response(question, event)
         if scope.mode == "general_adaptive":
             state.restart(answer, scope.mode, scope.task_label, scope.final_output_label)
             self._configure_adaptive_schema_if_needed()
             question = self._next_question()
             state.add_question(question)
-            return self._asking_response(question)
+            event = self._append_timeline_event("session_start")
+            return self._asking_response(question, event)
         forced_readiness = self._forced_readiness_after_no_progress()
         if forced_readiness is not None:
             state.mark_ready(forced_readiness)
@@ -113,7 +117,8 @@ class LearningDemoService:
             return self._ready_response(readiness)
         question = self._next_question()
         state.add_question(question)
-        return self._asking_response(question)
+        event = self._append_timeline_event("profile_update")
+        return self._asking_response(question, event)
 
     def finalize(self) -> dict[str, object]:
         state = self._require_state()
@@ -167,13 +172,28 @@ class LearningDemoService:
         state.readiness = readiness
         question = self._next_question()
         state.add_question(question)
-        return self._asking_response(question)
+        event = self._append_timeline_event("profile_update")
+        return self._asking_response(question, event)
+
+    def _append_timeline_event(self, event_type: str = "profile_update") -> dict[str, object]:
+        state = self._require_state()
+        event = build_explanation_event(state, event_type=event_type)
+        state.add_timeline_event(event)
+        return event
+
+    def _timeline_payload(self, event: dict[str, object] | None = None) -> dict[str, object]:
+        state = self._require_state()
+        current = event if event is not None else state.latest_timeline_event()
+        return {"timeline_event": current, "timeline": state.timeline}
 
     def _ready_response(self, readiness: dict[str, object]) -> dict[str, object]:
         state = self._require_state()
+        event = self._append_timeline_event("ready")
+        timeline_payload = self._timeline_payload(event)
         return {
             "session_id": state.session_id,
             "assistant_message": self._ready_message(),
+            "assistant_explanation": build_assistant_explanation(event, status="ready"),
             "status": "ready",
             "mode": state.mode,
             "task_label": state.task_label,
@@ -181,6 +201,7 @@ class LearningDemoService:
             "turn_count": state.turn_count,
             "readiness": readiness,
             "info_summary": summarize_collected_info(state),
+            **timeline_payload,
         }
 
     def _forced_readiness_after_no_progress(self) -> dict[str, object] | None:
@@ -222,9 +243,12 @@ class LearningDemoService:
 
     def _stopped_response(self, message: str, reason: str) -> dict[str, object]:
         state = self._require_state()
+        event = self._append_timeline_event("stopped")
+        timeline_payload = self._timeline_payload(event)
         return {
             "session_id": state.session_id,
             "assistant_message": message,
+            "assistant_explanation": build_assistant_explanation(event, status="stopped"),
             "status": "stopped",
             "mode": state.mode,
             "task_label": state.task_label,
@@ -232,6 +256,7 @@ class LearningDemoService:
             "turn_count": state.turn_count,
             "readiness": {"ready": False, "reason": reason, "missing": []},
             "info_summary": summarize_collected_info(state),
+            **timeline_payload,
         }
 
     def _configure_adaptive_schema_if_needed(self) -> None:
@@ -251,11 +276,15 @@ class LearningDemoService:
         logger.info("learning_web question duration_ms=%.1f turn_count=%s", (perf_counter() - started) * 1000, state.turn_count)
         return question or FALLBACK_QUESTION
 
-    def _asking_response(self, question: str) -> dict[str, object]:
+    def _asking_response(self, question: str, event: dict[str, object] | None = None) -> dict[str, object]:
         state = self._require_state()
+        if event is None:
+            event = self._append_timeline_event("profile_update")
+        timeline_payload = self._timeline_payload(event)
         return {
             "session_id": state.session_id,
             "assistant_message": question,
+            "assistant_explanation": build_assistant_explanation(event, status="asking"),
             "status": "asking",
             "mode": state.mode,
             "task_label": state.task_label,
@@ -263,6 +292,7 @@ class LearningDemoService:
             "turn_count": state.turn_count,
             "readiness": state.readiness,
             "info_summary": summarize_collected_info(state),
+            **timeline_payload,
         }
 
     def _require_state(self) -> DialogueState:

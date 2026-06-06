@@ -31,6 +31,7 @@ class DialogueState:
     question_style: str = ""
     final_plan_mode: str = "normal"
     planner_decision: dict[str, object] | None = None
+    timeline: list[dict[str, object]] = field(default_factory=list)
 
     @property
     def turn_count(self) -> int:
@@ -69,6 +70,17 @@ class DialogueState:
         self.status = "final"
         self.pending_question = None
 
+    def add_timeline_event(self, event: dict[str, object]) -> None:
+        if not isinstance(event, dict):
+            return
+        normalized = dict(event)
+        normalized.setdefault("turn", self.turn_count)
+        normalized.setdefault("event_type", "profile_update")
+        self.timeline.append(normalized)
+
+    def latest_timeline_event(self) -> dict[str, object] | None:
+        return self.timeline[-1] if self.timeline else None
+
     def mark_stopped(self) -> None:
         self.status = "stopped"
         self.mode = "blocked"
@@ -91,6 +103,7 @@ class DialogueState:
         self.question_style = ""
         self.final_plan_mode = "normal"
         self.planner_decision = None
+        self.timeline = []
 
     def apply_planner_decision(self, decision: dict[str, object]) -> None:
         self.planner_decision = decision
@@ -132,4 +145,5 @@ class DialogueState:
             "question_style": self.question_style,
             "final_plan_mode": self.final_plan_mode,
             "planner_decision": self.planner_decision,
+            "timeline": self.timeline,
         }
