@@ -12,7 +12,7 @@ QUESTION_MODEL="${QUESTION_MODEL:-checkpoints/best_proactive_questioner}"
 if [ ! -e "$QUESTION_MODEL" ]; then
   QUESTION_MODEL="checkpoints/pig_qwen7b_contrastive_v4_v3state_rollout_update/iter_008"
 fi
-ANSWER_MODEL="${ANSWER_MODEL:-models/Qwen3.6-35B-A3B}"
+ANSWER_MODEL="${ANSWER_MODEL:-models/Qwen2.5-72B-Instruct}"
 
 export TRANSFORMERS_OFFLINE=1
 export HF_DATASETS_OFFLINE=1

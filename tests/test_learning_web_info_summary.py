@@ -81,6 +81,18 @@ class LearningWebInfoSummaryTest(unittest.TestCase):
         self.assertEqual(by_label["学习阶段"]["status"], "inferred")
         self.assertEqual(by_label["设备环境"]["status"], "missing")
 
+    def test_summary_makes_prior_knowledge_value_specific_when_planner_is_generic(self):
+        state = DialogueState(user_input="我想学俄语")
+        state.slot_states = {
+            "已有基础": {"status": "confirmed", "value": "学过英语", "reason": "用户明确说明"},
+            "学习目标": {"status": "confirmed", "value": "比赛中交流"},
+        }
+
+        summary = summarize_collected_info(state)
+        by_label = {item["label"]: item for item in summary}
+
+        self.assertEqual(by_label["已有基础"]["value"], "已有英语基础")
+
     def test_summary_adds_do_not_ask_items(self):
         state = DialogueState(user_input="我想学 CV")
         state.do_not_ask = ["不要再问专业技术方向"]

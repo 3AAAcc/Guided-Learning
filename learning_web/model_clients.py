@@ -491,7 +491,7 @@ class LocalQwenLearningModels:
     def from_pretrained(
         cls,
         question_model_path: str | Path = Path("checkpoints/best_proactive_questioner"),
-        answer_model_path: str | Path = Path("models/Qwen3.6-35B-A3B"),
+        answer_model_path: str | Path = Path("models/Qwen2.5-72B-Instruct"),
         question_device_map: str = "auto",
         answer_device_map: str = "auto",
         torch_dtype: str = "auto",

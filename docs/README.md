@@ -20,6 +20,7 @@ This directory is organized by purpose.
 
 ## Learning Web Docs
 
+- `learning_web/backend_logic.md`: logic-level backend implementation summary for request routing, question generation, information extraction, profile updates, readiness, and finalization.
 - `learning_web/progress.md`: chronological Web Demo implementation, bugfixes, solved issues, current state, and remaining limitations.
 - `learning_web/current_runtime_issue.md`: current startup/runtime status, active command, resolved runtime problems, and troubleshooting commands.
 

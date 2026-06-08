@@ -90,6 +90,13 @@ class _ScriptedGenerator:
 
 
 class LearningWebModelClientsTest(unittest.TestCase):
+    def test_local_qwen_learning_models_default_answer_path_is_qwen25_72b(self):
+        import inspect
+
+        signature = inspect.signature(LocalQwenLearningModels.from_pretrained)
+
+        self.assertEqual(str(signature.parameters["answer_model_path"].default), "models/Qwen2.5-72B-Instruct")
+
     def setUp(self):
         _FakeProcessor.calls = []
         _FakeTokenizer.calls = []

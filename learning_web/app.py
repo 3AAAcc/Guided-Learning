@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import argparse
+import logging
 from pathlib import Path
+from time import perf_counter
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse
@@ -14,6 +16,7 @@ from learning_web.service import LearningDemoService
 
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+api_logger = logging.getLogger("uvicorn.error")
 
 
 class StartRequest(BaseModel):
@@ -37,7 +40,7 @@ def create_app(service: LearningDemoService) -> FastAPI:
     def index():
         index_path = STATIC_DIR / "index.html"
         if index_path.exists():
-            return FileResponse(index_path)
+            return FileResponse(index_path, headers={"Cache-Control": "no-store"})
         return HTMLResponse("<!doctype html><html><body><h1>Personalized Learning Demo</h1></body></html>")
 
     @app.get("/api/health")
@@ -46,23 +49,53 @@ def create_app(service: LearningDemoService) -> FastAPI:
 
     @app.post("/api/start")
     def start(request: StartRequest):
+        started = perf_counter()
+        api_logger.info("learning_web api_start received chars=%s", len(request.user_input or ""))
         try:
-            return service.start(request.user_input)
+            result = service.start(request.user_input)
+            api_logger.info(
+                "learning_web api_start completed status=%s turn_count=%s duration_ms=%.1f",
+                result.get("status"),
+                result.get("turn_count"),
+                (perf_counter() - started) * 1000,
+            )
+            return result
         except ValueError as exc:
+            api_logger.info("learning_web api_start rejected duration_ms=%.1f reason=%s", (perf_counter() - started) * 1000, exc)
             raise _bad_request(exc) from exc
 
     @app.post("/api/answer")
     def answer(request: AnswerRequest):
+        started = perf_counter()
+        api_logger.info("learning_web api_answer received chars=%s", len(request.answer or ""))
         try:
-            return service.answer(request.answer)
+            result = service.answer(request.answer)
+            api_logger.info(
+                "learning_web api_answer completed status=%s turn_count=%s duration_ms=%.1f",
+                result.get("status"),
+                result.get("turn_count"),
+                (perf_counter() - started) * 1000,
+            )
+            return result
         except ValueError as exc:
+            api_logger.info("learning_web api_answer rejected duration_ms=%.1f reason=%s", (perf_counter() - started) * 1000, exc)
             raise _bad_request(exc) from exc
 
     @app.post("/api/finalize")
     def finalize():
+        started = perf_counter()
+        api_logger.info("learning_web api_finalize received")
         try:
-            return service.finalize()
+            result = service.finalize()
+            api_logger.info(
+                "learning_web api_finalize completed status=%s turn_count=%s duration_ms=%.1f",
+                result.get("status"),
+                result.get("turn_count"),
+                (perf_counter() - started) * 1000,
+            )
+            return result
         except ValueError as exc:
+            api_logger.info("learning_web api_finalize rejected duration_ms=%.1f reason=%s", (perf_counter() - started) * 1000, exc)
             raise _bad_request(exc) from exc
 
     @app.post("/api/reset")
@@ -100,7 +133,7 @@ def main() -> int:
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--mock", action="store_true", help="Use mock model clients for CPU smoke tests")
     parser.add_argument("--question-model-path", default="checkpoints/best_proactive_questioner")
-    parser.add_argument("--answer-model-path", default="models/Qwen3.6-35B-A3B")
+    parser.add_argument("--answer-model-path", default="models/Qwen2.5-72B-Instruct")
     parser.add_argument("--question-device-map", default="auto")
     parser.add_argument("--answer-device-map", default="auto")
     parser.add_argument("--torch-dtype", default="auto")

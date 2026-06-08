@@ -224,6 +224,36 @@ class LearningWebServiceTest(unittest.TestCase):
         self.assertEqual(result["final_answer"], "最终方案文本")
         self.assertIn("roadmap", result)
         self.assertTrue(result["roadmap"])
+        self.assertIn("learning_graph", result)
+        self.assertTrue(result["learning_graph"]["nodes"])
+        self.assertTrue(result["learning_graph"]["edges"])
+        self.assertIn("visual_view", result)
+        self.assertEqual(result["visual_view"]["type"], "semantic_learning_route")
+        self.assertTrue(result["visual_view"]["profile"]["fields"])
+
+
+    def test_finalize_roadmap_links_collected_profile_to_execution_flow(self):
+        final_answer = """# 个性化学习方案
+## 阶段 1：口语激活
+- 每天做 15 分钟跟读
+- 检查点：能完成 1 分钟自我介绍
+## 阶段 2：场景交流
+- 围绕日常话题进行问答
+"""
+        service = LearningDemoService(
+            models=MockLearningModels(questions=["你有什么基础？"], final_answer=final_answer)
+        )
+        service.start("我想学英语")
+        service.answer("高中学过，每天一小时，喜欢和外国人交流。")
+
+        result = service.finalize()
+
+        first = result["roadmap"][0]
+        self.assertIn("user_state", first)
+        self.assertIn("next_condition", first)
+        self.assertTrue(any("每天一小时" in item for item in first["user_state"]))
+        self.assertTrue(any("高中学过" in item for item in first["user_state"]))
+        self.assertIn("1 分钟自我介绍", first["next_condition"])
 
     def test_finalize_allows_user_to_end_early_with_pending_question(self):
         service = LearningDemoService(models=MockLearningModels(questions=["你有什么基础？"], final_answer="提前方案"))

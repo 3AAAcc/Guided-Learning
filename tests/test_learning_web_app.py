@@ -1,5 +1,6 @@
 import argparse
 import unittest
+from pathlib import Path
 
 try:
     from fastapi.testclient import TestClient
@@ -9,6 +10,9 @@ except Exception:
 from learning_web.app import build_service, create_app
 from learning_web.model_clients import MockLearningModels
 from learning_web.service import LearningDemoService
+
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 @unittest.skipIf(TestClient is None, "fastapi test client is not installed")
@@ -43,6 +47,18 @@ class LearningWebAppTest(unittest.TestCase):
         self.assertEqual(final.json()["final_answer"], "最终方案文本")
         self.assertIn("roadmap", final.json())
 
+    def test_start_logs_request_receipt_before_model_work(self):
+        app = create_app(LearningDemoService(models=MockLearningModels()))
+        client = TestClient(app)
+
+        with self.assertLogs("uvicorn.error", level="INFO") as logs:
+            response = client.post("/api/start", json={"user_input": "我想学 Python"})
+
+        self.assertEqual(response.status_code, 200)
+        joined = "\n".join(logs.output)
+        self.assertIn("learning_web api_start received", joined)
+        self.assertIn("learning_web api_start completed", joined)
+
     def test_start_rejects_blank_input(self):
         app = create_app(LearningDemoService(models=MockLearningModels()))
         client = TestClient(app)
@@ -51,6 +67,11 @@ class LearningWebAppTest(unittest.TestCase):
 
         self.assertEqual(response.status_code, 400)
         self.assertIn("user_input", response.json()["detail"])
+
+    def test_cli_default_answer_model_is_qwen25_72b(self):
+        text = (ROOT / "learning_web/app.py").read_text(encoding="utf-8")
+
+        self.assertIn('parser.add_argument("--answer-model-path", default="models/Qwen2.5-72B-Instruct")', text)
 
     def test_build_service_uses_mock_planner(self):
         args = argparse.Namespace(

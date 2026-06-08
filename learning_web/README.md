@@ -3,7 +3,7 @@
 这是独立于训练脚本的网页 Demo。当前运行链路使用：
 
 - `checkpoints/best_proactive_questioner` 生成澄清问题；
-- `models/Qwen3.6-35B-A3B` 负责强 Planner 判断、信息是否足够判断，以及最终方案生成；
+- `models/Qwen2.5-72B-Instruct` 负责强 Planner 判断、信息是否足够判断，以及最终方案生成；
 - `learning_web/` 保存产品 Demo 代码，不和 `docs/training/` / PPO-RFT 训练脚本混在一起。
 
 ## CPU Mock Smoke
@@ -58,7 +58,7 @@ ssh -L 18082:127.0.0.1:8082 root@183.242.150.6 -p 32259
 
 ## 运行方式说明
 
-`run_gpu_web_demo_with_planner.sh` 只启动一个 FastAPI 后端进程。后端加载提问模型和 `Qwen3.6-35B-A3B`，并通过 `--planner-use-answer-model` 复用同一个强模型实例做 Planner，不再启动外部 planner 服务，也不再依赖 vLLM。
+`run_gpu_web_demo_with_planner.sh` 只启动一个 FastAPI 后端进程。后端加载提问模型和 `Qwen2.5-72B-Instruct`，并通过 `--planner-use-answer-model` 复用同一个强模型实例做 Planner，不再启动外部 planner 服务，也不再依赖 vLLM。
 
 保留的基础脚本：
 

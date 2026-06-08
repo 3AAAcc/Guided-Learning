@@ -118,6 +118,25 @@ def _adaptive_field_value(text: str, label: str, description: str = "") -> str:
     return _first_match(text, (label_pattern,))
 
 
+def _format_prior_knowledge_value(value: str) -> str:
+    value = str(value or "").strip()
+    if not value or "基础" in value:
+        return value
+    compact = value.replace(" ", "")
+    for prefix in ("学过一点", "会一点", "了解过", "学过"):
+        if compact.startswith(prefix) and len(compact) > len(prefix):
+            subject = compact[len(prefix):].strip("，。；、")
+            if subject:
+                return f"已有{subject}基础"
+    return value
+
+
+def _display_value_for_slot(label: str, value: str) -> str:
+    if str(label).strip() == "已有基础":
+        return _format_prior_knowledge_value(value)
+    return value
+
+
 def _summarize_planner_slot_states(state: DialogueState) -> list[dict[str, str]]:
     slot_states = getattr(state, "slot_states", {})
     if not isinstance(slot_states, dict) or not slot_states:
@@ -134,6 +153,7 @@ def _summarize_planner_slot_states(state: DialogueState) -> list[dict[str, str]]
         value = str(info.get("value", "")).strip()
         if not value and status == "inferred":
             value = str(info.get("reason", "")).strip()
+        value = _display_value_for_slot(label, value)
         summary.append({"key": f"planner_slot_{index}", "label": label, "status": status, "value": value})
         seen_labels.add(label)
     for label in _missing_labels(state):

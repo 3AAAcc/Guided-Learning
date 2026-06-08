@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>个性化学习助手</title>
-    <link rel="stylesheet" href="/static/styles.css" />
+    <link rel="stylesheet" href="/static/styles.css?v=20260608-semantic-route-v1" />
   </head>
   <body>
     <main class="app-shell">
@@ -32,21 +32,6 @@
 
           <div class="conversation">
             <div id="messages" class="messages" aria-live="polite"></div>
-
-            <section id="finalPanel" class="final-panel hidden" aria-label="最终学习方案">
-              <div class="final-header">
-                <h2 id="finalTitle">学习方案</h2>
-                <div class="final-actions">
-                  <button id="copyFinalButton" type="button">复制</button>
-                  <button id="downloadFinalButton" type="button">下载</button>
-                </div>
-              </div>
-              <div id="finalAnswer" class="final-content"></div>
-              <section id="roadmapPanel" class="roadmap-panel hidden" aria-label="学习路线图">
-                <h3>可视化学习路线</h3>
-                <div id="roadmap" class="roadmap"></div>
-              </section>
-            </section>
           </div>
 
           <aside class="timeline-panel" aria-label="画像构建时序">
@@ -62,8 +47,23 @@
             <button id="finalizeButton" type="button">生成方案</button>
           </div>
         </form>
+
+        <section id="finalPanel" class="final-panel result-panel hidden" aria-label="最终学习方案">
+          <div class="final-header">
+            <h2 id="finalTitle">学习方案</h2>
+            <div class="final-actions">
+              <button id="copyFinalButton" type="button">复制</button>
+              <button id="downloadFinalButton" type="button">下载</button>
+            </div>
+          </div>
+          <div id="finalAnswer" class="final-content"></div>
+          <section id="roadmapPanel" class="roadmap-panel hidden" aria-label="学习路线图">
+            <h3>可视化学习路线</h3>
+            <div id="roadmap" class="roadmap"></div>
+          </section>
+        </section>
       </section>
     </main>
-    <script src="/static/app.js"></script>
+    <script src="/static/app.js?v=20260608-semantic-route-v1"></script>
   </body>
 </html>
